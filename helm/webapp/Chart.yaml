@@ -1,0 +1,6 @@
+apiVersion: v2
+name: W1LSI7HW
+description: Two-tier web application (Nginx + Python) with HPA and a load generator
+type: application
+version: 0.1.0
+appVersion: "2.0"

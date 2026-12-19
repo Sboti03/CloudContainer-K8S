@@ -1,0 +1,47 @@
+services:
+
+  python-backend:
+    image: python-homework:1.0
+    build:
+      context: ./python-app
+      args:
+        APP_VERSION: "1.0"
+    environment:
+      APP_MODE: server
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  nginx-frontend:
+    image: nginx:stable-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/index.html:/usr/share/nginx/html/index.html:ro,Z
+      - ./nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro,Z
+    environment:
+      BACKEND_URL: http://python-backend:5000
+    depends_on:
+      python-backend:
+        condition: service_healthy
+
+  python-load-generator:
+    image: python-homework:1.0
+    pull_policy: never
+    environment:
+      APP_MODE: load-generator
+      BACKEND_URL: http://python-backend:5000
+      REQUEST_INTERVAL: "1"
+      COMPUTE_DURATION: "5"
+      CONCURRENT_REQUESTS: "3"
+    depends_on:
+      python-backend:
+        condition: service_healthy
